@@ -37,7 +37,7 @@ exits with code 2, without showing a window or a dialog.
 - Show the window at `--x` `--y` (physical px) without taking the foreground, and not TopMost (the special occluder excepted).
 - PerMonitorV2 DPI awareness.
 - Every 100 ms, when something changed, write the state file as `<path>.tmp` and rename it over `<path>` (UTF-8 without BOM).
-- End the process when the window gets WM_CLOSE (the tests kill it after 3 s).
+- End the process with exit code 0 when the window gets WM_CLOSE (the tests kill it after 3 s).
 
 `ready` is false (or the file is not written yet) until the window is visible at its final position and size and the
 state and rects describe it; from then on it stays true. A test waits for `ready` before it looks at the window.
@@ -108,7 +108,7 @@ scroll bar included). Text is Segoe UI 9 pt (12 px at 96 DPI) where the framewor
   backwards, every state key is present, `focused` is "" (the target is never the active window during the check), and
   a rect for every part;
 - the parts through UI Automation, by AutomationId (unless `skip` has `uia`);
-- that WM_CLOSE ends the process within 3 s.
+- that WM_CLOSE ends the process within 3 s, with exit code 0.
 
 Differences from the layout table are reported as notes, not failures. It also saves a screenshot of each target's own
 window (PrintWindow; nothing else on the screen is captured) and `report.json`, and exits with 1 when a target failed.

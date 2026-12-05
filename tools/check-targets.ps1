@@ -15,7 +15,7 @@ For each <Targets>\<name>\target.json (a packaged app, with "aumid", is skipped:
   - UI Automation (unless skip has "uia"): each standard part found by AutomationId (target.json "ids" maps the names),
     through the native UIA COM API (CUIAutomation) as WinOp uses it
   - screenshot of the target's own window (PrintWindow), <Out>\<name>.png
-  - WM_CLOSE ends the process within 3 s
+  - WM_CLOSE ends the process within 3 s, with exit code 0
 Window position and size differences up to -Tolerance px (at 96 DPI) count as fine; layout differences beyond it are
 listed as notes. Writes <Out>\report.json, prints a summary and exits with 1 when a target failed.
 
@@ -288,6 +288,8 @@ foreach ($d in $dirs) {
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $ended = $p.WaitForExit(3000) -and (-not $ownerProc -or $ownerProc.WaitForExit([math]::Max(0, 3000 - $sw.ElapsedMilliseconds)))
     if (-not $ended) { Add-Problem 'still running 3 s after WM_CLOSE'; Stop-Tree $p.Id; Stop-Tree $owner }
+    # A crash while closing (an access violation in a timer that outlives the window, say) still ends the process
+    elseif ($p.ExitCode -ne 0) { Add-Problem ('exit code 0x{0:X8} after WM_CLOSE, not 0' -f $p.ExitCode) }
     Remove-Item $state, "$state.tmp" -ErrorAction SilentlyContinue
     $report += [pscustomobject]$r
 }

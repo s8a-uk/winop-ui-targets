@@ -34,6 +34,8 @@ sealed partial class StandardWindow : Window
     readonly FrameworkElement[] focusable;
     readonly StateFile file;
     readonly nint hwnd;
+    readonly Canvas screen; // the content, kept here: Write never goes through Window.Content
+    bool closed;
     int count;
 
     public StandardWindow(Dictionary<string, string> a)
@@ -83,11 +85,15 @@ sealed partial class StandardWindow : Window
         var scale = GetDpiForWindow(hwnd) / 96.0;
         AppWindow.ResizeClient(new SizeInt32((int)Math.Round(420 * scale), (int)Math.Round(560 * scale)));
 
+        screen = panel;
         var timer = DispatcherQueue.CreateTimer();
         timer.Interval = TimeSpan.FromMilliseconds(100);
         timer.Tick += (_, _) => Write();
         // The panel is loaded once the shown window has its content laid out; Write checks the rest
-        panel.Loaded += (_, _) => { Write(); timer.Start(); };
+        panel.Loaded += (_, _) => { if (!closed) { Write(); timer.Start(); } };
+        // After Closed the window's XAML objects are torn down while the dispatcher still runs (Application.Start returns
+        // later): touching them then is an access violation (0xC0000005), so the timer stops and Write stays out
+        Closed += (_, _) => { closed = true; timer.Stop(); };
         AppWindow.Show(false); // not Activate(): the user's typing must not go to a test window
     }
 
@@ -104,7 +110,7 @@ sealed partial class StandardWindow : Window
     void Write()
     {
         // Ready: the window is shown and its content laid out at the client size
-        if (Content.XamlRoot is not { } root || !IsWindowVisible(hwnd) || ((FrameworkElement)Content).ActualWidth <= 0) return;
+        if (closed || screen.XamlRoot is not { } root || !IsWindowVisible(hwnd) || screen.ActualWidth <= 0) return;
         file.Update(hwnd, w =>
         {
             w.WriteString("singleLine", single.Text);
