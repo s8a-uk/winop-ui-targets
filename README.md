@@ -101,7 +101,8 @@ Flutter's settings into `.tools\`.
   `check-<name>`. The check shows real windows on the runner's desktop; `build.yml` has a commented
   `continue-on-error` line to make it non-blocking if a runner has no usable desktop session. CI reports JavaFX's
   missing AutomationIds as a note (`-AllowMissingIds javafx`, see PROTOCOL.md). The packaged uwp is not launched;
-  its job instead installs it on the clean runner with only its `Dependencies\` (`tools/check-uwp-install.ps1`).
+  its job instead installs it on the clean runner with only its `Dependencies\`, launches it by AUMID and waits for
+  `ready` (`tools/check-uwp-install.ps1`).
 - A tag `v*` runs `release.yml`: every target is built, checked and zipped, and a GitHub Release gets the zips and
   `SHA256SUMS`.
   **Pushing such a tag publishes binaries**: the zips hold the built executables with their runtimes and libraries

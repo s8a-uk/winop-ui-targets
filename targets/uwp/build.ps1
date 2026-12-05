@@ -10,8 +10,13 @@ $msbuild = & $vswhere -latest -products * -requiresAny -requires Microsoft.Visua
 if (-not $msbuild) { throw 'MSBuild of a Visual Studio with the UWP workload (Microsoft.VisualStudio.Workload.Universal or .UniversalBuildTools) was not found' }
 $pkgDir = Join-Path $PSScriptRoot 'bin\AppPackages\'
 & $msbuild (Join-Path $PSScriptRoot 'UwpTarget.csproj') -restore -m -p:Configuration=Release -p:Platform=x64 `
-    -p:AppxBundle=Never -p:UapAppxPackageBuildMode=SideloadOnly -p:GenerateAppxPackageOnBuild=true "-p:AppxPackageDir=$pkgDir"
+    -p:AppxBundle=Never -p:UapAppxPackageBuildMode=SideloadOnly -p:GenerateAppxPackageOnBuild=true "-p:AppxPackageDir=$pkgDir" |
+    Tee-Object -Variable buildLog
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
+# .NET Native compiles a P/Invoke outside the UWP API set into a stub that throws when called, and only warns (MCG0007):
+# the app then crashes at run time (a stowed exception in Windows.UI.Xaml.dll), so this is an error here
+$unresolved = @($buildLog | Select-String 'MCG0007' | ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique)
+if ($unresolved.Count) { throw "unresolved P/Invoke (MCG0007):`n$($unresolved -join "`n")" }
 $pkg = @(Get-ChildItem $pkgDir -Recurse -File -Include *.msix, *.appx | Where-Object { $_.FullName -notmatch '\\Dependencies\\' })
 if ($pkg.Count -ne 1) { throw "expected one package under $pkgDir, found $($pkg.Count)" }
 New-Item -ItemType Directory -Force (Join-Path $Out 'Dependencies') | Out-Null

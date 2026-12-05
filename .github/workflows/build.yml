@@ -67,7 +67,8 @@ jobs:
           .\tools\check-targets.ps1 -Targets "$env:RUNNER_TEMP\targets" -Out "$env:RUNNER_TEMP\check"
           -Only '${{ join(matrix.target.outputs, ',') }}' -AllowMissingIds "$env:CHECK_ALLOW_MISSING_IDS"
       # The check does not launch the packaged uwp: instead install it on the clean runner with only its Dependencies\,
-      # as winop-mcp does (a framework version the package needs but does not ship fails here, not in winop-mcp)
+      # as winop-mcp does, launch it by AUMID and wait for ready=true (a missing framework version or a crash at start
+      # fails here, not in winop-mcp)
       - if: matrix.target.name == 'uwp'
         name: install check
         timeout-minutes: 10

@@ -35,6 +35,7 @@ namespace UwpTarget
         readonly IntPtr core = ((ICoreWindowInterop)(object)CoreWindow.GetForCurrentThread()).WindowHandle;
         int count;
         bool ready;
+        bool active; // Window.Activated: the app's window is the active one
         string last = "";
         long seq;
 
@@ -66,6 +67,7 @@ namespace UwpTarget
             timer.Tick += (s, e) => Write();
             Loaded += (s, e) => { Write(); timer.Start(); };
             Unloaded += (s, e) => timer.Stop();
+            Window.Current.Activated += (s, e) => active = e.WindowActivationState != CoreWindowActivationState.Deactivated;
         }
 
         static void Set(FrameworkElement e, string id, string name)
@@ -96,8 +98,9 @@ namespace UwpTarget
             Str(b, "focused", Focused());
             b.Append("},\"rects\":{");
             var scale = DisplayInformation.GetForCurrentView().RawPixelsPerViewPixel;
-            var origin = new POINT();
-            ClientToScreen(core, ref origin);
+            // CoreWindow.Bounds: the client area in DIPs, relative to the screen
+            var client = Window.Current.CoreWindow.Bounds;
+            var origin = new Point(client.X * scale, client.Y * scale);
             var root = Window.Current.Content;
             Rect(b, "singleLine", single, root, scale, origin); Rect(b, "multiLine", multi, root, scale, origin);
             Rect(b, "incrementButton", button, root, scale, origin); Rect(b, "counterLabel", counter, root, scale, origin);
@@ -124,10 +127,10 @@ namespace UwpTarget
         }
 
         // The standard name of the part that holds the keyboard focus (a list item counts as the list). XAML keeps its focused
-        // element while the window is inactive: "" unless the app's frame window is the foreground one
+        // element while the window is inactive: "" unless the app's window is the active one
         string Focused()
         {
-            if (GetForegroundWindow() != GetAncestor(core, 2 /*GA_ROOT*/)) return "";
+            if (!active) return "";
             for (var o = FocusManager.GetFocusedElement() as DependencyObject; o != null; o = VisualTreeHelper.GetParent(o))
                 if (o is FrameworkElement f && Array.IndexOf(focusable, f) >= 0) return AutomationProperties.GetAutomationId(f);
             return "";
@@ -136,7 +139,7 @@ namespace UwpTarget
         // Screen rect [x,y,w,h] in physical px, rounded edge by edge (half away from zero). TransformToVisual(root) gives DIPs
         // from the top left of the CoreWindow's client area; RenderSize is the arranged box (a TextBlock's ActualWidth/Height
         // is only its text's extent)
-        static void Rect(StringBuilder b, string name, FrameworkElement e, UIElement root, double scale, POINT origin)
+        static void Rect(StringBuilder b, string name, FrameworkElement e, UIElement root, double scale, Point origin)
         {
             var p = e.TransformToVisual(root).TransformPoint(new Point(0, 0));
             double x = origin.X + p.X * scale, y = origin.Y + p.Y * scale;
@@ -181,10 +184,10 @@ namespace UwpTarget
             bool MessageHandled { set; }
         }
 
-        [StructLayout(LayoutKind.Sequential)] struct POINT { public int X, Y; }
-        [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref POINT p);
-        [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint flags);
-        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        // The one Win32 call left: UWP has no API for the frame window (ApplicationFrameWindow, another process's) that hosts
+        // the CoreWindow, and the protocol's hwnd is that top-level window. user32 is not in the UWP API set, so .NET Native
+        // binds it only with ExactSpelling (MCG0007 otherwise: a stub that throws at runtime); build.ps1 fails on MCG0007
+        [DllImport("user32.dll", ExactSpelling = true)] static extern IntPtr GetAncestor(IntPtr h, uint flags);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool MoveFileEx(string from, string to, uint flags);
     }
 }
