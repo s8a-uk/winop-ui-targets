@@ -21,6 +21,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.control.skin.VirtualFlow;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -153,11 +154,13 @@ public final class JavaFxTarget extends Application {
         return l;
     }
 
-    // Accessible text = the protocol label (else the control's own text), help and id = standard name
+    // Accessible text = the protocol label (else the control's own text), help and id = standard name. Not on a text
+    // input: JavaFX reports a TextInputControl's accessible text as its value, so the field's label comes from
+    // Label.setLabelFor alone, the usual JavaFX way
     Control part(String name, Control c, String label) {
         parts.put(name, c);
         c.setId(name);
-        if (label != null) c.setAccessibleText(label);
+        if (label != null && !(c instanceof TextInputControl)) c.setAccessibleText(label);
         c.setAccessibleHelp(name);
         return c;
     }
