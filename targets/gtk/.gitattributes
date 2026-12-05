@@ -1,0 +1,2 @@
+# bash runs build.sh: keep LF on checkout whatever core.autocrlf says
+*.sh text eol=lf

@@ -1,0 +1,5 @@
+{ "name": "avalonia", "kind": "standard", "framework": "Avalonia",
+  "command": "AvaloniaTarget.exe", "args": [],
+  "startupTimeoutMs": 15000,
+  "ids": {},
+  "skip": {} }

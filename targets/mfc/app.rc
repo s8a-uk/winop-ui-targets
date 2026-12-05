@@ -1,0 +1,4 @@
+// MFC's standard resources, which a statically linked MFC app must carry itself (with _AFXDLL they live in the MFC DLL)
+#include <afxres.h>
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+#include <afxres.rc>

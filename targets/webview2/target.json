@@ -1,0 +1,5 @@
+{ "name": "webview2", "kind": "standard", "framework": "WebView2",
+  "command": "WebView2Target.exe", "args": [],
+  "startupTimeoutMs": 30000,
+  "ids": {},
+  "skip": {} }

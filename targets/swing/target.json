@@ -1,0 +1,5 @@
+{ "name": "swing", "kind": "standard", "framework": "Swing",
+  "command": "SwingTarget.exe", "args": [],
+  "startupTimeoutMs": 30000,
+  "ids": {},
+  "skip": { "uia": "UIA sees inside a Swing window only through the Java Access Bridge, which is off unless enabled on the machine (jabswitch -enable); the tests do not change that setting, so UIA sees only the top-level window. Swing sets no AutomationIds even with the bridge" } }

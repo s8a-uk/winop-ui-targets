@@ -1,0 +1,5 @@
+{ "name": "electron", "kind": "standard", "framework": "Electron",
+  "command": "WinOpElectronTarget.exe", "args": [],
+  "startupTimeoutMs": 30000,
+  "ids": {},
+  "skip": {} }

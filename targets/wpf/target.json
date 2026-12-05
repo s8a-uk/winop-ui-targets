@@ -1,0 +1,5 @@
+{ "name": "wpf", "kind": "standard", "framework": "WPF",
+  "command": "WpfTarget.exe", "args": [],
+  "startupTimeoutMs": 15000,
+  "ids": {},
+  "skip": {} }

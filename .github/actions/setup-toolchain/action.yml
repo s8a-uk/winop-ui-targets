@@ -1,0 +1,85 @@
+name: setup-toolchain
+description: >-
+  Installs what one target's build needs (the "needs" of its entry in targets.json) the way a local build does:
+  tools/setup.ps1 installs the pinned tools into .tools\ (cached per set of tools, keyed by toolchain.json and
+  global.json), and what tools/env.ps1 sets (PATH, JAVA_HOME, QT_ROOT_DIR, SWT_JAR, WINOP_PYTHON, DOTNET_ROOT, caches) is
+  exported to the following steps. MSYS2 comes from msys2/setup-msys2 instead (see below). msvc, mfc and uwp need nothing
+  here: the runner image's Visual Studio has the C++ tools, ATL/MFC, CMake and the UWP workload (the root build.ps1
+  checks every need before it builds a target).
+inputs:
+  needs:
+    description: The target's needs as a JSON array, e.g. '["flutter","msvc"]'
+    required: true
+runs:
+  using: composite
+  steps:
+    # The tools of tools/setup.ps1 this target needs (setup.ps1 adds MinGit to flutter or qt only when git is missing,
+    # and the runner has git)
+    - id: plan
+      shell: pwsh
+      env:
+        NEEDS: ${{ inputs.needs }}
+      run: |
+        $needs = @($env:NEEDS | ConvertFrom-Json)
+        $tools = @('dotnet', 'flutter', 'node', 'jdk', 'swt', 'qt', 'python', 'rust' | Where-Object { $_ -in $needs })
+        "tools=$($tools -join ',')" >> $env:GITHUB_OUTPUT
+        "key=$($tools -join '-')" >> $env:GITHUB_OUTPUT
+        "msys2-packages=$((Get-Content toolchain.json -Raw | ConvertFrom-Json).msys2.packages -join ' ')" >> $env:GITHUB_OUTPUT
+        Write-Host "tools/setup.ps1 -Tools $($tools -join ',')"
+    # The tools folder, cached per set of tools: legs with the same tools share an entry (qt and qtquick; the .NET
+    # targets). Saved right after setup.ps1, so a failed build or check does not lose it and the entry holds only the
+    # tools (the NuGet, npm, pub and Cargo caches that env.ps1 also puts in .tools\ fill up later, unsaved)
+    - if: steps.plan.outputs.tools != ''
+      id: tools-cache
+      uses: actions/cache/restore@v6
+      with:
+        path: .tools
+        key: tools-${{ runner.os }}-${{ steps.plan.outputs.key }}-${{ hashFiles('toolchain.json', 'global.json') }}
+    - if: steps.plan.outputs.tools != ''
+      shell: powershell
+      run: .\tools\setup.ps1 -Tools '${{ steps.plan.outputs.tools }}'
+    - if: steps.plan.outputs.tools != '' && steps.tools-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: .tools
+        key: ${{ steps.tools-cache.outputs.cache-primary-key }}
+    # What tools/env.ps1 changes, for the next steps: variables through GITHUB_ENV, new PATH entries through GITHUB_PATH
+    - if: steps.plan.outputs.tools != ''
+      shell: pwsh
+      run: |
+        $before = @{}; Get-ChildItem env: | ForEach-Object { $before[$_.Name] = $_.Value }
+        . ./tools/env.ps1
+        Get-ChildItem env: | Where-Object { $_.Name -ne 'PATH' -and $before[$_.Name] -ne $_.Value } |
+          ForEach-Object { "$($_.Name)=$($_.Value)"; "$($_.Name)=$($_.Value)" >> $env:GITHUB_ENV }
+        $old = $before['PATH'] -split ';'
+        $new = @($env:PATH -split ';' | Where-Object { $_ -and $_ -notin $old })
+        [array]::Reverse($new)   # each GITHUB_PATH line goes in front of the earlier ones: write them last to first
+        $new | ForEach-Object { "PATH += $_"; $_ >> $env:GITHUB_PATH }
+    # A cold Tauri build takes about 5 minutes: keep cargo's target dir between runs (cargo downloads the crate sources
+    # again, quickly, but reuses what it built from them)
+    - if: contains(fromJSON(inputs.needs), 'rust')
+      uses: actions/cache@v6
+      with:
+        path: targets/*/target
+        key: cargo-target-${{ runner.os }}-${{ hashFiles('toolchain.json') }}-${{ hashFiles('targets/*/Cargo.lock') }}
+        restore-keys: cargo-target-${{ runner.os }}-${{ hashFiles('toolchain.json') }}-
+    # MSYS2: setup-msys2 rather than tools/setup.ps1. The GTK packages are rolling (pacman installs their latest build
+    # in both), so setup.ps1 would not give the same versions as a local build anyway, and caching a whole msys64 tree
+    # with GTK 4 and gcc (about 2 GB in some 100k files) is slower to restore than setup-msys2's install from its
+    # package cache; setup-msys2 also handles the keyring and core-update steps of a fresh MSYS2
+    - if: contains(fromJSON(inputs.needs), 'msys2')
+      id: msys2
+      uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        update: true
+        install: ${{ steps.plan.outputs.msys2-packages }}
+    - if: contains(fromJSON(inputs.needs), 'msys2')
+      shell: pwsh
+      run: '"MSYS2_ROOT=${{ steps.msys2.outputs.msys2-location }}" >> $env:GITHUB_ENV'
+    # The runner image decides which Visual Studio this is: print it, so a change of image shows in the log
+    - if: contains(fromJSON(inputs.needs), 'msvc') || contains(fromJSON(inputs.needs), 'uwp')
+      shell: pwsh
+      run: |
+        $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        & $vswhere -latest -products * -format text | Select-String '^(displayName|catalog_productDisplayVersion|installationPath):'

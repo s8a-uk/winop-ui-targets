@@ -1,0 +1,5 @@
+{ "name": "tkinter", "kind": "standard", "framework": "Tkinter",
+  "command": "TkinterTarget.exe", "args": [],
+  "startupTimeoutMs": 30000,
+  "ids": {},
+  "skip": { "uia": "Tk 9.0 on Windows has no accessibility support (no UI Automation provider, no IAccessible; its library holds no accessibility code). Every Tk widget, ttk or classic, is a custom-drawn child window of class TkChild, which UIA shows only as a nameless Pane without AutomationId, value or patterns; only the top-level window (title, bounds, Window pattern) is usable, so no control can be found by name or AutomationId, read or invoked through UIA" } }

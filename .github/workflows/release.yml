@@ -1,0 +1,62 @@
+name: release
+
+# A tag v* builds and checks every target of targets.json (build.yml) and publishes a GitHub Release: one <name>.zip per target plus SHA256SUMS.
+# workflow_dispatch is a dry run: the same zips and SHA256SUMS as a workflow artifact, no release.
+# One zip per target (not one of everything): a consumer pins and verifies each file on its own, and uwp is a package to
+# install rather than a folder to copy, so it is kept apart from the rest. Every zip extracts into the targets root.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # winop-mcp pins every zip of a release: never publish one while a target is disabled in targets.json
+  complete:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          disabled=$(jq -r '[.targets[] | select(.enabled == false) | .name] | join(", ")' targets.json)
+          if [ -n "$disabled" ]; then echo "::error::targets.json has disabled targets ($disabled): no release"; exit 1; fi
+
+  build:
+    needs: complete
+    uses: ./.github/workflows/build.yml
+    with:
+      package: true
+
+  # Runs only when every target built and passed its check: a release never lacks one
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: target-*
+          path: dist
+          merge-multiple: true
+      - name: checksums
+        working-directory: dist
+        run: |
+          sha256sum -- *.zip > SHA256SUMS
+          cat SHA256SUMS
+      - if: github.event_name == 'push'
+        name: create the release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --generate-notes ./*.zip SHA256SUMS
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-dry-run
+          path: dist
+          if-no-files-found: error

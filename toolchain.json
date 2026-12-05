@@ -1,0 +1,20 @@
+{
+  "//": "Tool versions, read by tools/setup.ps1, which installs them into a tools folder both locally (.tools\\) and in CI (.github/actions/setup-toolchain, MSYS2 excepted). The .NET SDK is pinned by global.json. Visual Studio (C++ x64 tools, ATL/MFC, CMake, UWP workload) is not installed by either: the CI runner has it, a local machine needs Visual Studio or its Build Tools. Default: the latest release of each tool.",
+  "flutter": { "version": "3.50.1", "channel": "stable" },
+  "//mingit": "sha256 of MinGit-<version>-64-bit.zip: the same in the release notes' SHA-256 table, in the GitHub API's asset digest and of the downloaded file",
+  "mingit": { "version": "2.56.1.2", "tag": "v2.56.1.windows.2", "sha256": "e9a9cad9be796c049d2bf709aadb728d85615011675b8e0c67548bda66f30d28" },
+  "node": { "version": "26.14.0" },
+  "jdk": { "distribution": "zulu", "version": "27.0.1.1", "package": "jdk+fx",
+           "zip": "zulu27.30.201-ca-fx-jdk27.0.1.1-win_x64", "sha256": "145f599ecc8b19c0ee22693820106157fdf3b2721db8a9b497cfc0e5744700a5" },
+  "//qt": "aqtinstall 3.3.0 (the latest release) cannot read the Qt 6.12 repository layout; the fix (PR 1048) is only on its master branch, so aqtinstall is pinned to a master commit and run with uv",
+  "qt": { "version": "6.12.1", "arch": "win64_msvc2022_64",
+          "aqtinstall": "git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4" },
+  "uv": { "version": "0.13.12" },
+  "rust": { "version": "1.100.1" },
+  "//swt": "Maven Central has no .sha256 for SWT: this sha256 was taken from a download whose .sha1 matched",
+  "swt": { "version": "3.135.0", "sha256": "625165af55eb5f553b28a74455038bb01343e4acf00d0857ff78c31d0b9c75be" },
+  "python": { "version": "3.15.2", "pyinstaller": "6.22.3" },
+  "//msys2": "base and sha256: the archive tools/setup.ps1 starts from (CI uses msys2/setup-msys2 instead). The packages are rolling: pacman installs their latest build, locally and in CI",
+  "msys2": { "base": "20261120", "sha256": "bd267f65e3656706d5e3b27d4f7d6c498e8ee3a54fcc3be200b7079bfc01f74a",
+             "packages": ["mingw-w64-ucrt-x86_64-gtk4", "mingw-w64-ucrt-x86_64-gcc", "mingw-w64-ucrt-x86_64-pkgconf", "mingw-w64-ucrt-x86_64-ntldd"] }
+}

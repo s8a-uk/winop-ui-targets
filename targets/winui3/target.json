@@ -1,0 +1,5 @@
+{ "name": "winui3", "kind": "standard", "framework": "WinUI 3",
+  "command": "WinUI3Target.exe", "args": [],
+  "startupTimeoutMs": 30000,
+  "ids": {},
+  "skip": {} }

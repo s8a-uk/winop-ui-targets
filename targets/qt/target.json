@@ -1,0 +1,5 @@
+{ "name": "qt", "kind": "standard", "framework": "Qt",
+  "command": "QtTarget.exe", "args": [],
+  "startupTimeoutMs": 15000,
+  "ids": {},
+  "skip": {} }

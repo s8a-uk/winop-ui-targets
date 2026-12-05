@@ -1,0 +1,5 @@
+{ "name": "win32", "kind": "standard", "framework": "Win32",
+  "command": "Win32Target.exe", "args": [],
+  "startupTimeoutMs": 15000,
+  "ids": { "singleLine": "1001", "multiLine": "1002", "incrementButton": "1003", "counterLabel": "1004", "itemList": "1005", "slider": "1006" },
+  "skip": {} }

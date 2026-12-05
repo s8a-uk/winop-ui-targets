@@ -1,0 +1,96 @@
+name: build
+
+# Builds every enabled target of targets.json, one matrix leg each, so one failure does not hide the others, then runs
+# tools/check-targets.ps1 on the leg's outputs. Called by ci.yml (build and check) and release.yml (package: true also
+# uploads <name>.zip per target).
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: Zip each target's outputs as <name>.zip and upload it as the artifact target-<name>
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  # Known gaps the check reports as notes instead of failures (tools/check-targets.ps1 -AllowMissingIds; PROTOCOL.md
+  # "Checking a target"). javafx: JavaFX assigns its own numeric AutomationIds; tracked in winop-mcp, which finds
+  # JavaFX elements by name
+  CHECK_ALLOW_MISSING_IDS: javafx
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      targets: ${{ steps.list.outputs.targets }}
+      count: ${{ steps.list.outputs.count }}
+    steps:
+      - uses: actions/checkout@v7
+      # The enabled targets ("enabled": false leaves one out). An empty matrix is an error, so build is skipped instead
+      - id: list
+        run: |
+          echo "targets=$(jq -c '[.targets[] | select(.enabled != false)]' targets.json)" >> "$GITHUB_OUTPUT"
+          echo "count=$(jq '[.targets[] | select(.enabled != false)] | length' targets.json)" >> "$GITHUB_OUTPUT"
+          jq -r '.targets[] | "\(.name): \(if .enabled == false then "disabled" else "enabled" end)"' targets.json
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    name: build (${{ matrix.target.name }})
+    runs-on: windows-2025
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.plan.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-toolchain
+        with:
+          needs: ${{ toJSON(matrix.target.needs) }}
+      - name: build
+        shell: powershell
+        run: .\build.ps1 -Out "$env:RUNNER_TEMP\targets" -Only '${{ matrix.target.name }}'
+      # Launches each output of this leg (win32: win32, win32-qtclass, win32-chromeclass) and fails the job on a FAIL.
+      # Risk: it shows real windows, so it needs the interactive desktop session GitHub's Windows runners normally run
+      # jobs in; this was not tried before the first push. If the runner has no usable desktop, uncomment
+      # continue-on-error to keep the check and its artifact without blocking the build (and the release).
+      - name: check
+        id: check
+        # continue-on-error: true
+        timeout-minutes: 15
+        shell: powershell
+        run: >-
+          .\tools\check-targets.ps1 -Targets "$env:RUNNER_TEMP\targets" -Out "$env:RUNNER_TEMP\check"
+          -Only '${{ join(matrix.target.outputs, ',') }}' -AllowMissingIds "$env:CHECK_ALLOW_MISSING_IDS"
+      # The check does not launch the packaged uwp: instead install it on the clean runner with only its Dependencies\,
+      # as winop-mcp does (a framework version the package needs but does not ship fails here, not in winop-mcp)
+      - if: matrix.target.name == 'uwp'
+        name: install check
+        timeout-minutes: 10
+        shell: powershell
+        run: .\tools\check-uwp-install.ps1 -Target "$env:RUNNER_TEMP\targets\uwp"
+      # Screenshots and report.json, also when the check failed
+      - if: always() && (steps.check.outcome == 'success' || steps.check.outcome == 'failure')
+        uses: actions/upload-artifact@v7
+        with:
+          name: check-${{ matrix.target.name }}
+          path: ${{ runner.temp }}/check
+          if-no-files-found: error
+      # pwsh (.NET): zip entry names use '/', which every extractor reads as folders
+      - if: inputs.package
+        name: zip
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\dist" | Out-Null
+          [IO.Compression.ZipFile]::CreateFromDirectory("$env:RUNNER_TEMP\targets", "$env:RUNNER_TEMP\dist\${{ matrix.target.name }}.zip")
+      - if: inputs.package
+        uses: actions/upload-artifact@v7
+        with:
+          name: target-${{ matrix.target.name }}
+          path: ${{ runner.temp }}/dist/${{ matrix.target.name }}.zip
+          if-no-files-found: error

@@ -1,0 +1,5 @@
+{ "name": "winforms", "kind": "standard", "framework": "WinForms",
+  "command": "WinFormsTarget.exe", "args": [],
+  "startupTimeoutMs": 15000,
+  "ids": {},
+  "skip": {} }

@@ -1,0 +1,5 @@
+{ "name": "gtk", "kind": "standard", "framework": "GTK",
+  "command": "bin\\GtkTarget.exe", "args": [],
+  "startupTimeoutMs": 30000,
+  "ids": {},
+  "skip": { "uia": "GTK 4.24 on Windows exposes no UI Automation tree: AccessKit, its only Windows accessibility backend, is disabled in the MSYS2 build (GTK_A11Y=help: accesskit - Disabled during GTK build) and AT-SPI does not exist on Windows. UIA sees only the top-level window (title, bounds, Window pattern), no controls: none can be found by name or AutomationId, read or invoked through UIA" } }

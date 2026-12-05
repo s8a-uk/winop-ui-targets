@@ -1,0 +1,9 @@
+bin/
+obj/
+out/
+build/
+.dart_tool/
+.vs/
+*.user
+# project-local tools of tools/setup.ps1
+.tools/

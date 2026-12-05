@@ -1,0 +1,24 @@
+{
+  "//": "Every target: name (= targets\\<name>\\ and the release zip <name>.zip), what its build needs (build.ps1 lists and checks them; tools/setup.ps1 installs them, locally and in CI through .github/actions/setup-toolchain), and the folders it writes under the targets root (each with a target.json; CI checks them with tools/check-targets.ps1). build.ps1 and the CI matrix read this file. \"enabled\": false leaves a target out of build.ps1 (unless named with -Only) and CI; release.yml refuses to publish while any target is disabled, since winop-mcp pins every zip.",
+  "targets": [
+    { "name": "win32",    "needs": ["msvc"],            "outputs": ["win32", "win32-qtclass", "win32-chromeclass"] },
+    { "name": "winforms", "needs": ["dotnet"],          "outputs": ["winforms"] },
+    { "name": "wpf",      "needs": ["dotnet"],          "outputs": ["wpf"] },
+    { "name": "special",  "needs": ["dotnet"],          "outputs": ["special"] },
+    { "name": "winui3",   "needs": ["dotnet"],          "outputs": ["winui3"] },
+    { "name": "uwp",      "needs": ["msvc", "uwp"],     "outputs": ["uwp"] },
+    { "name": "flutter",  "needs": ["flutter", "msvc"], "outputs": ["flutter"] },
+    { "name": "qt",       "needs": ["qt", "msvc"],      "outputs": ["qt"] },
+    { "name": "electron", "needs": ["node"],            "outputs": ["electron"] },
+    { "name": "webview2", "needs": ["dotnet"],          "outputs": ["webview2"] },
+    { "name": "swing",    "needs": ["jdk"],             "outputs": ["swing"] },
+    { "name": "javafx",   "needs": ["jdk"],             "outputs": ["javafx"] },
+    { "name": "avalonia", "needs": ["dotnet"],          "outputs": ["avalonia"] },
+    { "name": "gtk",      "needs": ["msys2"],           "outputs": ["gtk"] },
+    { "name": "tauri",    "needs": ["rust", "msvc"],    "outputs": ["tauri"] },
+    { "name": "mfc",      "needs": ["msvc", "mfc"],     "outputs": ["mfc"] },
+    { "name": "qtquick",  "needs": ["qt", "msvc"],      "outputs": ["qtquick"] },
+    { "name": "tkinter",  "needs": ["python"],          "outputs": ["tkinter"] },
+    { "name": "swt",      "needs": ["jdk", "swt"],      "outputs": ["swt"] }
+  ]
+}

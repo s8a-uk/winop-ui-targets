@@ -1,0 +1,5 @@
+{ "name": "tauri", "kind": "standard", "framework": "Tauri",
+  "command": "WinOpTauriTarget.exe", "args": [],
+  "startupTimeoutMs": 30000,
+  "ids": {},
+  "skip": {} }

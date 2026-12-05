@@ -1,0 +1,10 @@
+<Project>
+  <!-- Properties shared by the SDK-style .NET targets; each csproj imports it explicitly (not Directory.Build.props: the
+       old-style UWP project would pick that up too) -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>$(MSBuildThisFileDirectory)app.manifest</ApplicationManifest>
+  </PropertyGroup>
+</Project>

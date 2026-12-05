@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- The standard screen of the WinOp test targets (protocol 1: PROTOCOL.md) for the web targets (electron, webview2, tauri).
+     Each element's id is its standard name: Chromium exposes it as the UIA AutomationId. Labels give the UIA Name -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' http://ipc.localhost">
+<title>WinOp Test Target</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<label for="singleLine">Single line</label>
+<input id="singleLine" type="text" autocomplete="off" spellcheck="false">
+<label for="multiLine">Multi line</label>
+<textarea id="multiLine" rows="4" spellcheck="false"></textarea>
+<button id="incrementButton" type="button">Increment</button>
+<output id="counterLabel">Count: 0</output>
+<label for="itemList">Items</label>
+<select id="itemList" size="8"></select>
+<label for="slider">Value</label>
+<input id="slider" type="range" min="0" max="100" step="1" value="0">
+<script src="screen.js"></script>
+</body>
+</html>

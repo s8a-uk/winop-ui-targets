@@ -1,0 +1,5 @@
+{ "name": "javafx", "kind": "standard", "framework": "JavaFX",
+  "command": "JavaFxTarget.exe", "args": [],
+  "startupTimeoutMs": 30000,
+  "ids": {},
+  "skip": {} }

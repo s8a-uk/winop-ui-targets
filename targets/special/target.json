@@ -1,0 +1,5 @@
+{ "name": "special", "kind": "special", "framework": "WinForms",
+  "command": "SpecialTarget.exe", "args": [],
+  "startupTimeoutMs": 15000,
+  "ids": {},
+  "skip": {} }

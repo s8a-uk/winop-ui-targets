@@ -1,0 +1,2 @@
+// The application manifest (PerMonitorV2), linked by build.sh in place of MinGW's default-manifest.o
+1 24 "app.manifest"

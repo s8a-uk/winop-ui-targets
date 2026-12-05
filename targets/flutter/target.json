@@ -1,0 +1,5 @@
+{ "name": "flutter", "kind": "standard", "framework": "Flutter",
+  "command": "winop_flutter_target.exe", "args": [],
+  "startupTimeoutMs": 30000,
+  "ids": {},
+  "skip": {} }

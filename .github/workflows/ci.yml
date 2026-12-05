@@ -1,0 +1,21 @@
+name: ci
+
+# Builds and checks every enabled target (build.yml) for each push to main and each pull request. Pushes to other
+# branches run only through their pull request, so a PR branch is not built twice; a newer push to a pull request
+# cancels its running build.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml

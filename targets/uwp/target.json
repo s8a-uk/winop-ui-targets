@@ -1,0 +1,6 @@
+{ "name": "uwp", "kind": "standard", "framework": "UWP",
+  "aumid": "WinOp.TestTarget.Uwp_r1z6dsrtvrs7w!App", "args": [],
+  "startupTimeoutMs": 30000,
+  "ids": {},
+  "skip": { "targets-owner": "the top-level window (ApplicationFrameWindow) belongs to ApplicationFrameHost.exe, not to the app",
+            "targets-foreground": "a UWP app is activated (brought to the foreground) when launched; it cannot start in the background" } }

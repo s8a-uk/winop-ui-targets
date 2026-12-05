@@ -1,0 +1,12 @@
+{
+  "name": "winop-electron-target",
+  "productName": "WinOp Test Target - Electron",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The standard screen of the WinOp UI test targets in Electron",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "devDependencies": {
+    "electron": "45.6.1"
+  }
+}
