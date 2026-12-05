@@ -7,11 +7,13 @@ For each <Targets>\<name>\target.json (a packaged app, with "aumid", is skipped:
   - usage error: started with only its target.json args (no --state, --x, --y), it exits with code 2 within 10 s and
     shows no window (a "special" target gets only this check)
   - starts it with --state <temp file> --x <X> --y <Y> and waits for "ready" in the state file
-  - window: outer top left at X,Y; client area 420x560 scaled to the window's DPI; not TopMost; did not take the foreground
+  - window: outer top left at X,Y; client area 420x560 scaled to the window's DPI; not TopMost; the foreground window is
+    the one before the start (the check first gives the target the right to take the foreground, as a launcher the user
+    works in would; so a check on a desktop someone is using can fail on their clicks; skip "targets-foreground": a note)
   - state file: UTF-8 without BOM, protocol 1, "target" is the manifest's name, "pid" owns "hwnd" (a launcher such as
     jpackage's or Electron's may differ from the process started), "hwnd" is a top-level window, "seq" is a positive
-    integer that does not go backwards between two reads 300 ms apart, the state keys, "focused" is "" (the target is
-    never the active window here), rects for every part (differences from PROTOCOL.md's layout table are notes)
+    integer that does not go backwards between two reads 300 ms apart, the state keys, "focused" is "" while the target
+    is not the active window, rects for every part (differences from PROTOCOL.md's layout table are notes)
   - UI Automation (unless skip has "uia"): each standard part found by AutomationId (target.json "ids" maps the names),
     through the native UIA COM API (CUIAutomation) as WinOp uses it
   - screenshot of the target's own window (PrintWindow), <Out>\<name>.png
@@ -95,7 +97,16 @@ public static class CheckWin32 {
     [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
     [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);
     public static uint WindowPid(IntPtr h) { uint pid; GetWindowThreadProcessId(h, out pid); return pid; }
-    public static uint ForegroundPid() { return WindowPid(GetForegroundWindow()); }
+    [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
+    [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+    // Puts this process in the position of a launcher the user is working in, so that a target started now may take the
+    // foreground if it tries (otherwise Windows' foreground lock refuses it, and a target that would steal the
+    // foreground from a real launcher passes): a Shift tap makes this the process that received the last input, which
+    // may set the foreground and pass that right on to any process (ASFW_ANY)
+    public static void GrantForeground() {
+        keybd_event(0x10, 0, 0, UIntPtr.Zero); keybd_event(0x10, 0, 2 /* KEYEVENTF_KEYUP */, UIntPtr.Zero);
+        AllowSetForegroundWindow(-1);
+    }
     // true when the process has a visible top-level window (a dialog included)
     public static bool HasVisibleWindow(uint pid) {
         bool found = false;
@@ -202,8 +213,11 @@ foreach ($d in $dirs) {
     $state = Join-Path ([IO.Path]::GetTempPath()) "winop-check-$($m.name)-$PID.json"
     Remove-Item $state, "$state.tmp" -ErrorAction SilentlyContinue
     $argList = @($m.args) + @('--state', "`"$state`"", '--x', $X, '--y', $Y)
-    $fgBefore = [CheckWin32]::ForegroundPid()
+    [CheckWin32]::GrantForeground()
+    Start-Sleep -Milliseconds 100
+    $fgBefore = [CheckWin32]::GetForegroundWindow()
     $p = Start-Target $exe $argList @{}
+    [CheckWin32]::GrantForeground()   # again: the right is passed on to whichever process asks first
     $timeout = if ($m.startupTimeoutMs) { [int]$m.startupTimeoutMs } else { 15000 }
     $sw = [Diagnostics.Stopwatch]::StartNew(); $s = $null
     while ($sw.ElapsedMilliseconds -lt $timeout -and -not $p.HasExited) {
@@ -236,7 +250,7 @@ foreach ($d in $dirs) {
     elseif ($s.seq -lt $s1.json.seq) { Add-Problem "seq went back from $($s1.json.seq) to $($s.seq)" }
     $missing = @($stateKeys | Where-Object { $_ -notin $s.state.PSObject.Properties.Name })
     if ($missing.Count) { Add-Problem "state lacks $($missing -join ', ')" }
-    if ('focused' -notin $missing -and $s.state.focused -ne '') { Add-Problem "focused '$($s.state.focused)' while the window is not the active one" }
+    if ('focused' -notin $missing -and $s.state.focused -ne '' -and [CheckWin32]::GetForegroundWindow() -ne $h) { Add-Problem "focused '$($s.state.focused)' while the window is not the active one" }
 
     # Window
     $dpi = [CheckWin32]::GetDpiForWindow($h); $scale = $dpi / 96.0; $tol = [math]::Ceiling($Tolerance * $scale)
@@ -247,8 +261,15 @@ foreach ($d in $dirs) {
     $cw = [math]::Round(420 * $scale); $ch = [math]::Round(560 * $scale)
     if ([math]::Abs($cr.Right - $cw) -gt $tol -or [math]::Abs($cr.Bottom - $ch) -gt $tol) { Add-Problem "client $($cr.Right)x$($cr.Bottom), not ${cw}x$ch" }
     if (([long][CheckWin32]::GetWindowLongPtr($h, -20) -band 0x8) -ne 0) { Add-Problem 'TopMost' }
-    $fgAfter = [CheckWin32]::ForegroundPid()
-    if (($fgAfter -eq $owner -or $fgAfter -eq $p.Id) -and $fgBefore -ne $fgAfter) { Add-Problem 'took the foreground' }
+    # The foreground window must be the same one as before the start (handles, as winop-mcp's tests compare them): a target
+    # that activates itself, or only deactivates the window that was active, changes it. target.json skip "targets-foreground"
+    # says the framework cannot help it: a note then
+    $fgAfter = [CheckWin32]::GetForegroundWindow()
+    $fgSkip = $m.skip -and $m.skip.PSObject.Properties.Name -contains 'targets-foreground'
+    if ($fgAfter -ne $fgBefore) {
+        $what = if ($fgAfter -eq $h) { 'took the foreground' } else { "changed the foreground window from 0x{0:X} to 0x{1:X}" -f [long]$fgBefore, [long]$fgAfter }
+        if ($fgSkip) { $r.notes += "$what (skip targets-foreground)" } else { Add-Problem $what }
+    }
 
     # Rects
     if ($null -eq $s.rects) { $r.notes += 'rects: null' } else {

@@ -2,4 +2,4 @@
   "command": "JavaFxTarget.exe", "args": [],
   "startupTimeoutMs": 30000,
   "ids": {},
-  "skip": {} }
+  "skip": { "targets-foreground": "JavaFX has no way to show a Stage without activating it: Stage.show() activates the window whenever Windows lets the process take the foreground" } }

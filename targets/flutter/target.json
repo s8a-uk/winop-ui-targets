@@ -2,4 +2,5 @@
   "command": "winop_flutter_target.exe", "args": [],
   "startupTimeoutMs": 30000,
   "ids": {},
-  "skip": {} }
+  "skip": { "set-value": "Flutter's Windows accessibility bridge does not implement setting a value: UIA ValuePattern.SetValue (and RangeValuePattern.SetValue) becomes the action kSetValue, which FlutterPlatformNodeDelegate::AccessibilityPerformAction does not handle (only DoDefault, Focus and ScrollToMakeVisible), so the call returns E_FAIL; typing works",
+            "minimized-uia": "while the window is minimized, WM_SIZE reports a 0x0 client area and the Windows embedder passes it to the framework as the view's size (FlutterWindowsView::OnWindowSizeChanged): the framework lays out at zero size and leaves the parts outside that viewport out of the semantics tree, so UIA does not see them until the window is restored" } }

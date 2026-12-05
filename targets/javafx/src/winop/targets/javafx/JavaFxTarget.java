@@ -121,15 +121,11 @@ public final class JavaFxTarget extends Application {
         stage.setX(x / scale);
         stage.setY(y / scale);
 
-        // JavaFX shows a stage with SW_SHOW and asks for the focus; it has no API to show without activating.
-        // The window lives on this (the JavaFX application) thread: refuse every activation here while it is shown
-        long hook = Win32.blockActivation(Win32.currentThreadId());
+        // JavaFX has no way to show a stage without activating it: show() activates the window when Windows lets it
+        // (target.json skip "targets-foreground")
         stage.show();
         hwnd = Win32.findOwnWindow(TITLE);
-        if (hwnd == 0) {
-            Win32.unhook(hook);
-            throw new IllegalStateException("the stage's window was not found");
-        }
+        if (hwnd == 0) throw new IllegalStateException("the stage's window was not found");
         Win32.place(hwnd, x, y, Settle.WIDTH, Settle.HEIGHT);
         // Written from the first tick that finds the window in place and the scene filling its client area
         var settle = new Settle(hwnd, x, y, () -> Math.abs(scene.getWidth() - Settle.WIDTH) <= 1
@@ -137,7 +133,6 @@ public final class JavaFxTarget extends Application {
                 && Math.abs(stage.getRenderScaleX() - Win32.dpi(hwnd) / 96.0) < 0.01);
         var shown = new PauseTransition(Duration.millis(300));
         shown.setOnFinished(e -> {
-            Win32.unhook(hook);
             Win32.place(hwnd, x, y, Settle.WIDTH, Settle.HEIGHT); // again, in case a DPI change moved or resized it
             var timer = new Timeline(new KeyFrame(Duration.millis(100), t -> {
                 if (settle.ready()) write();
