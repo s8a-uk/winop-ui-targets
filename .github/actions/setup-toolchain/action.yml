@@ -31,7 +31,7 @@ runs:
     # tools (the NuGet, npm, pub and Cargo caches that env.ps1 also puts in .tools\ fill up later, unsaved)
     - if: steps.plan.outputs.tools != ''
       id: tools-cache
-      uses: actions/cache/restore@v6
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .tools
         key: tools-${{ runner.os }}-${{ steps.plan.outputs.key }}-${{ hashFiles('toolchain.json', 'global.json') }}
@@ -39,7 +39,7 @@ runs:
       shell: powershell
       run: .\tools\setup.ps1 -Tools '${{ steps.plan.outputs.tools }}'
     - if: steps.plan.outputs.tools != '' && steps.tools-cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v6
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .tools
         key: ${{ steps.tools-cache.outputs.cache-primary-key }}
@@ -58,7 +58,7 @@ runs:
     # A cold Tauri build takes about 5 minutes: keep cargo's target dir between runs (cargo downloads the crate sources
     # again, quickly, but reuses what it built from them)
     - if: contains(fromJSON(inputs.needs), 'rust')
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: targets/*/target
         key: cargo-target-${{ runner.os }}-${{ hashFiles('toolchain.json') }}-${{ hashFiles('targets/*/Cargo.lock') }}
@@ -69,7 +69,7 @@ runs:
     # package cache; setup-msys2 also handles the keyring and core-update steps of a fresh MSYS2
     - if: contains(fromJSON(inputs.needs), 'msys2')
       id: msys2
-      uses: msys2/setup-msys2@v2
+      uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
       with:
         msystem: UCRT64
         update: true

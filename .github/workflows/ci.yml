@@ -19,3 +19,18 @@ permissions:
 jobs:
   build:
     uses: ./.github/workflows/build.yml
+
+  # The one check the ruleset of main requires: the build jobs' names change with targets.json
+  all-checks-passed:
+    name: all checks passed
+    if: always()
+    needs: [build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the result of build
+        env:
+          RESULT: ${{ needs.build.result }}
+        run: |
+          echo "$RESULT"
+          [ "$RESULT" = success ]
