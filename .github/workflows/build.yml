@@ -28,7 +28,7 @@ jobs:
       targets: ${{ steps.list.outputs.targets }}
       count: ${{ steps.list.outputs.count }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The enabled targets ("enabled": false leaves one out). An empty matrix is an error, so build is skipped instead
       - id: list
         run: |
@@ -47,7 +47,7 @@ jobs:
       matrix:
         target: ${{ fromJSON(needs.plan.outputs.targets) }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-toolchain
         with:
           needs: ${{ toJSON(matrix.target.needs) }}
@@ -76,7 +76,7 @@ jobs:
         run: .\tools\check-uwp-install.ps1 -Target "$env:RUNNER_TEMP\targets\uwp"
       # Screenshots and report.json, also when the check failed
       - if: always() && (steps.check.outcome == 'success' || steps.check.outcome == 'failure')
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: check-${{ matrix.target.name }}
           path: ${{ runner.temp }}/check
@@ -90,7 +90,7 @@ jobs:
           New-Item -ItemType Directory "$env:RUNNER_TEMP\dist" | Out-Null
           [IO.Compression.ZipFile]::CreateFromDirectory("$env:RUNNER_TEMP\targets", "$env:RUNNER_TEMP\dist\${{ matrix.target.name }}.zip")
       - if: inputs.package
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: target-${{ matrix.target.name }}
           path: ${{ runner.temp }}/dist/${{ matrix.target.name }}.zip
